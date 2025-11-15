@@ -1,0 +1,12 @@
+{
+  "facts": [
+    "sabio(aristóteles)",
+    "estudante(maria)",
+    "filosofo(platão)"
+  ],
+  "rules": [
+    "pensador(X) :- filosofo(X)",
+    "dedicada(X) :- estudante(X)",
+    "mortal(X) :- humano(X)"
+  ]
+}

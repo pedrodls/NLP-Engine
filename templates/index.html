@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor de Inferência - TP04</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Motor de Inferência Inteligente</h1>
+            <p>TP04 - Inteligência Artificial</p>
+        </header>
+
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('index') }}" class="active">Início</a></li>
+                <li><a href="{{ url_for('knowledge_base') }}">Base de Conhecimento</a></li>
+                <li><a href="{{ url_for('query') }}">Consultas</a></li>
+            </ul>
+        </nav>
+
+        <main>
+            <section class="upload-section">
+                <h2>Carregar Texto</h2>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="textFile">Selecionar ficheiro .txt:</label>
+                        <input type="file" id="textFile" name="text_file" accept=".txt" required>
+                    </div>
+                    <button type="submit">Processar Texto</button>
+                </form>
+                <div id="uploadResult"></div>
+            </section>
+
+            <section class="info-section">
+                <div class="info-card">
+                    <h3>Base de Conhecimento</h3>
+                    <p>Visualize e gerencie os fatos e regras extraídos</p>
+                    <a href="{{ url_for('knowledge_base') }}" class="btn">Ver Base</a>
+                </div>
+
+                <div class="info-card">
+                    <h3>Consultas Lógicas</h3>
+                    <p>Faça consultas e visualize as provas em árvore</p>
+                    <a href="{{ url_for('query') }}" class="btn">Fazer Consulta</a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='tree.js') }}"></script>
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const resultDiv = document.getElementById('uploadResult');
+            resultDiv.innerHTML = '<div class="loading">Processando texto...</div>';
+
+            try {
+                const response = await fetch('/upload-text', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    let html = `<div class="success">
+                <h4>✅ ${data.message}</h4>`;
+
+                    if (data.new_facts && data.new_facts.length > 0) {
+                        html += `<p><strong>Novos Fatos:</strong></p><ul>`;
+                        data.new_facts.forEach(fact => {
+                            html += `<li>${fact}</li>`;
+                        });
+                        html += `</ul>`;
+                    }
+
+                    if (data.new_rules && data.new_rules.length > 0) {
+                        html += `<p><strong>Novas Regras:</strong></p><ul>`;
+                        data.new_rules.forEach(rule => {
+                            html += `<li>${rule}</li>`;
+                        });
+                        html += `</ul>`;
+                    }
+
+                    html += `<p>Total na base: ${data.total_facts} fatos, ${data.total_rules} regras</p>`;
+                    html += `</div>`;
+
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Erro de conexão: ${error}</div>`;
+            }
+        });
+    </script>
+</body>
+
+</html>

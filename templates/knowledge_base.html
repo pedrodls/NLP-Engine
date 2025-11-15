@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base de Conhecimento - TP04</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Base de Conhecimento</h1>
+            <a href="{{ url_for('index') }}" class="back-btn">← Voltar</a>
+        </header>
+
+        <div class="knowledge-content">
+            <section class="facts-section">
+                <h2>Fatos</h2>
+                {% if facts %}
+                <ul class="facts-list">
+                    {% for fact in facts %}
+                    <li>{{ fact }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-message">Nenhum fato extraído ainda.</p>
+                {% endif %}
+            </section>
+
+            <section class="rules-section">
+                <h2>Regras</h2>
+                {% if rules %}
+                <ul class="rules-list">
+                    {% for rule in rules %}
+                    <li>{{ rule }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="empty-message">Nenhuma regra extraída ainda.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</body>
+</html>

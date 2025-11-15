@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultas - TP04</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Consultas Lógicas</h1>
+            <a href="{{ url_for('index') }}" class="back-btn">← Voltar</a>
+        </header>
+        <div class="examples">
+            <h4>Exemplos de consulta</h4>
+
+            <div class="example-group">
+                <h5>✅ Verdadeiro (provado):</h5>
+                <span class="example-query true">Verde</span>
+            </div>
+
+            <div class="example-group">
+                <h5>❌ Falso (refutado):</h5>
+                <span class="example-query false">Vermelho</span>
+            </div>
+
+            <div class="example-group">
+                <h5>❓ Desconhecido (sem informação):</h5>
+                <span class="example-query unknown">Amarelo</span>
+            </div>
+        </div>
+        <section class="query-section">
+            <h2>Fazer Consulta</h2>
+            <form id="queryForm">
+                <div class="form-group">
+                    <label for="queryInput">Consulta lógica (ex: mortal(socrates)):</label>
+                    <input type="text" id="queryInput" name="query" placeholder="mortal(socrates)" required>
+                </div>
+                <button type="submit">Executar Consulta</button>
+            </form>
+
+            <div id="queryResult">
+                <!-- Resultados serão inseridos aqui via JavaScript -->
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function renderProofTree(node, depth = 0) {
+            if (!node) return '';
+
+            const indent = '  '.repeat(depth);
+            let html = '';
+            const statusClass = node.status || 'unknown';
+            const resultType = node.result || 'unknown';
+
+            html += `<div class="tree-node ${statusClass}">
+        <div class="node-content">
+            <span class="goal">${node.goal || 'N/A'}</span>
+            <span class="status-badge ${statusClass}">${statusClass}</span>
+        </div>`;
+
+            if (node.type === 'fact' && node.fact) {
+                html += `<div class="node-detail">Fato: ${node.fact}</div>`;
+            }
+
+            if (node.type === 'rule' && node.rule) {
+                html += `<div class="node-detail">Regra: ${node.rule}</div>`;
+            }
+
+            if (node.substitution && Object.keys(node.substitution).length > 0) {
+                html += `<div class="node-detail">Substituição: ${JSON.stringify(node.substitution)}</div>`;
+            }
+
+            if (node.error) {
+                html += `<div class="node-detail error">Erro: ${node.error}</div>`;
+            }
+
+            if (node.reason) {
+                html += `<div class="node-detail reason">Razão: ${node.reason}</div>`;
+            }
+
+            if (node.children && node.children.length > 0) {
+                html += '<div class="children">';
+                node.children.forEach(child => {
+                    html += renderProofTree(child, depth + 1);
+                });
+                html += '</div>';
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // Atualizar a parte que mostra o resultado
+        document.getElementById('queryForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const query = document.getElementById('queryInput').value.trim();
+            const resultDiv = document.getElementById('queryResult');
+
+            if (!query) {
+                resultDiv.innerHTML = '<div class="error">Por favor, insira uma consulta</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading">Executando consulta...</div>';
+
+            try {
+                const response = await fetch('/execute-query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const data = await response.json();
+
+                // DEBUG: Log da resposta completa
+                console.log('Resposta da API:', data);
+
+                if (data.success !== undefined) {
+                    let html = `
+                <div class="result-section">
+                    <h3>Resultado para: <code>${data.query || query}</code></h3>`;
+
+                    // Garante que data.result existe
+                    const result = data.result || 'desconhecido';
+                    const resultClass = result.toLowerCase();
+
+                    html += `<div class="result ${resultClass}">
+                        <strong>${result.toUpperCase()}</strong>`;
+
+                    // Adicionar explicação baseada no resultado
+                    if (result === 'verdadeiro') {
+                        html += `<div class="explanation">✅ A consulta foi provada com sucesso.</div>`;
+                    } else if (result === 'falso') {
+                        html += `<div class="explanation">❌ A consulta pode ser refutada com base no conhecimento atual.</div>`;
+                    } else {
+                        html += `<div class="explanation">❓ Não há informação suficiente para determinar a veracidade.</div>`;
+                    }
+
+                    html += `</div>`;
+
+                    if (data.substitution && Object.keys(data.substitution).length > 0) {
+                        html += `<div class="substitution">
+                    <h4>Substituições:</h4>
+                    <pre>${JSON.stringify(data.substitution, null, 2)}</pre>
+                </div>`;
+                    }
+
+                    if (data.proof_tree) {
+                        html += `<div class="proof-tree">
+                    <h4>Árvore de Prova:</h4>
+                    <div class="tree-container">
+                        ${renderProofTree(data.proof_tree)}
+                    </div>
+                </div>`;
+                    }
+
+                    if (data.error) {
+                        html += `<div class="error-detail">
+                    <h4>Erro:</h4>
+                    <pre>${data.error}</pre>
+                </div>`;
+                    }
+
+                    html += `</div>`;
+
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ ${data.error || 'Erro na consulta'}</div>`;
+                }
+            } catch (error) {
+                console.error('Erro de conexão:', error);
+                resultDiv.innerHTML = `<div class="error">❌ Erro de conexão: ${error.message}</div>`;
+            }
+        });
+    </script>
+</body>
+
+</html>
